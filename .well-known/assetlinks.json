@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.greenleafdgn.twa",
+        "sha256_cert_fingerprints": ["E0:6E:84:CF:55:B9:7F:89:87:46:FF:F9:C8:46:A7:4F:DC:72:CF:98:79:59:D5:5C:C1:24:0D:20:A4:B2:F3:EB"]
+      }
+    }]
