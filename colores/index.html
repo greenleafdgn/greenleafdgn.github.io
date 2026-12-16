@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-t="titulo">Colorear por números</title>
+<script src="i18n.js"></script>
+<meta name="claude:search" content="Pantalla de presentación de una app de colores para tablet. Al tocar la pantalla estalla, con sonido, una explosión de luz con rayos, chispas y polvo galáctico de todos los colores sobre un fondo azul muy oscuro, casi negro y, después, las letras de cristal en 3D de la palabra colores salen suavemente de la luz y se posan en su sitio en el centro. Luego pasa sola a la selección de dibujos.">
+<meta name="theme-color" content="#050a16">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&family=Atkinson+Hyperlegible:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{min-height:100dvh;overflow:hidden;cursor:pointer;
+  background:#050a16}
+.lienzo{position:fixed;inset:0;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse 75% 65% at 50% 48%,#0e1a33 0%,#08101f 55%,#04070f 100%) #050a16}
+/* La explosión de la imagen, sin fondo propio: se funde con el fondo y queda siempre en el centro */
+#img{position:absolute;display:block;mix-blend-mode:screen;will-change:transform;filter:saturate(1.5) contrast(1.05);opacity:0;transform:scale(.4);animation:entra 1.8s cubic-bezier(.15,.9,.25,1.1) .15s forwards,vive 14s linear 2s infinite}
+/* Después de estallar, la explosión sigue girando, latiendo y cambiando de color */
+@keyframes vive{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.07)}100%{transform:rotate(360deg) scale(1)}}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
+@keyframes aparece{to{opacity:1}}
+@keyframes entra{to{opacity:1;transform:none}}
+/* El nombre: aparece después de la explosión, en letras de cristal con un brillo que lo recorre */
+#nombre{position:absolute;margin:0;transform:translate(-50%,-50%);white-space:nowrap;font:800 120px/1.1 "M PLUS Rounded 1c","Nunito",system-ui,sans-serif;letter-spacing:-.01em}
+/* Cada letra sale suavemente del centro de la luz y se posa en su sitio.
+   Solo se anima su posición (transform), que en la tablet es fluido; el relieve plateado va dentro de cada letra. */
+#nombre .l{display:inline-block}
+/* El vuelo de las letras lo hace el código (más fiable en iPad); si no puede, las letras se ven quietas */
+/* Letras de cristal: cuerpo de color transparente, borde blanco y brillo arriba.
+   Sin background-clip:text, que en el iPad (Safari) puede dejar las letras invisibles. */
+/* 3D: el grosor de cada letra se hace con capas de sombra del mismo color, cada vez más oscuras, hacia abajo */
+#nombre .s{position:relative;display:inline-block;color:rgba(255,80,180,.38);-webkit-text-stroke:.022em rgba(255,255,255,.95);
+  text-shadow:0.005em 0.011em 0 rgba(255,255,255,.10),0.010em 0.022em 0 rgba(255,255,255,.10),0.015em 0.033em 0 rgba(255,255,255,.10),0.020em 0.044em 0 rgba(255,255,255,.10),0.025em 0.055em 0 rgba(255,255,255,.10),0.030em 0.066em 0 rgba(255,255,255,.10),.035em .075em 0 rgba(255,255,255,.45),.04em .1em .1em rgba(0,0,12,.45),0 0 .35em rgba(200,180,255,.5);
+  text-shadow:0.005em 0.011em 0 color-mix(in srgb,currentColor,transparent 49%),0.010em 0.022em 0 color-mix(in srgb,currentColor,transparent 53%),0.015em 0.033em 0 color-mix(in srgb,currentColor,transparent 57%),0.020em 0.044em 0 color-mix(in srgb,currentColor,transparent 61%),0.025em 0.055em 0 color-mix(in srgb,currentColor,transparent 65%),0.030em 0.066em 0 color-mix(in srgb,currentColor,transparent 69%),.035em .075em 0 rgba(255,255,255,.45),.04em .1em .1em rgba(0,0,12,.45),0 0 .35em rgba(200,180,255,.5);
+  animation:reflejo 10s linear infinite}
+#nombre .s::after{content:attr(data-c);position:absolute;left:0;top:0;color:#fff;-webkit-text-stroke:0;text-shadow:none;pointer-events:none;
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.95) 0%,rgba(0,0,0,.5) 22%,transparent 40%,transparent 78%,rgba(0,0,0,.35) 100%);
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.95) 0%,rgba(0,0,0,.5) 22%,transparent 40%,transparent 78%,rgba(0,0,0,.35) 100%)}
+/* Los reflejos: cada letra va cambiando de color como las luces de la explosión */
+@keyframes reflejo{0%,100%{color:rgba(255,80,180,.38)}20%{color:rgba(80,180,255,.38)}40%{color:rgba(255,215,70,.36)}60%{color:rgba(70,235,170,.36)}80%{color:rgba(170,110,255,.38)}}
+body.sale{transition:opacity .7s;opacity:0}
+/* Botón Empezar: mismo estilo galáctico que los botones de la lámina y del menú (azul noche con polvo, borde blanco, brillo violeta, color que cambia despacio) */
+#empezar{position:absolute;left:50%;transform:translate(-50%,0);z-index:3;display:flex;align-items:center;justify-content:center;min-width:10.2em;height:52px;padding:0 1.4em;border-radius:999px;
+  border:2px solid rgba(255,255,255,.85);background:radial-gradient(ellipse at 50% 48%,#0e1a33 0%,#08101f 55%,#04070f 100%) center/cover;
+  color:#fff;font:700 clamp(18px,2.4vmin,24px)/1 "Atkinson Hyperlegible",system-ui,sans-serif;white-space:nowrap;cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,.6);
+  box-shadow:0 .1em .4em rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7),0 0 1.1em 2px rgba(190,160,255,.8);
+  opacity:0;animation:aparece 1s ease-out 5.6s forwards,galaxia 14s linear infinite;-webkit-tap-highlight-color:transparent}
+#empezar:active{transform:translate(-50%,0) scale(.96)}
+#empezar:focus-visible{outline:4px solid #e0a100;outline-offset:4px}
+@keyframes galaxia{to{filter:hue-rotate(360deg)}}
+/* Pie de página: texto pequeño, centrado, gris oscuro */
+#pie{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));z-index:4;margin:0;text-align:center;font:700 clamp(16px,2vmin,20px)/1 "M PLUS Rounded 1c","Nunito",system-ui,sans-serif;letter-spacing:.04em;color:#5b6472;opacity:0;animation:aparece 1.2s ease-out 5s forwards;pointer-events:none}
+/* Pantalla inicial «Toca para empezar»: el iPad no deja sonar nada hasta que se toca la pantalla */
+body:not(.va) .lienzo *{animation-play-state:paused!important}
+body:not(.va) #pie{animation-play-state:paused!important}
+body:not(.va) #nombre,body:not(.va) #img,body:not(.va) #luz,body:not(.va) #empezar{visibility:hidden}
+#toca{position:fixed;inset:0;z-index:10;margin:0;border:0;padding:24px;width:100%;cursor:pointer;
+  background:radial-gradient(ellipse 75% 65% at 50% 48%,#0e1a33 0%,#08101f 55%,#04070f 100%) #050a16;
+  color:#c9d2e3;font:700 clamp(22px,3vmin,30px)/1.3 "M PLUS Rounded 1c","Nunito",system-ui,sans-serif;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;transition:opacity .35s;-webkit-tap-highlight-color:transparent}
+#toca canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:normal}
+#toca span{position:relative;text-align:center}
+/* la frase queda justo en el centro de la pantalla y la lucecita encima */
+#toca i{position:absolute;left:50%;top:50%;margin:-78px 0 0 -11px;visibility:hidden} /* punto de luz quitado (Julio); se mantiene oculto como centro del polvo */
+#toca span{text-shadow:0 0 6px #050a16,0 0 14px #050a16,0 0 24px #050a16}
+#toca b{font-weight:800;letter-spacing:.02em}
+#toca i{width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 0 18px 6px rgba(255,255,255,.75),0 0 60px 24px rgba(190,160,255,.45),0 0 120px 50px rgba(120,180,255,.25);animation:respira 2.4s ease-in-out infinite}
+#toca:focus-visible{outline:4px solid #e0a100;outline-offset:-8px}
+@keyframes respira{0%,100%{transform:scale(.8);opacity:.75}50%{transform:scale(1.15);opacity:1}}
+body.va #toca{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#toca i{animation:none}#img,#nombre{animation:none;opacity:1;transform:translate(-50%,-50%)}#img{transform:none}#nombre .s{animation:none}#pie{animation:none;opacity:1}#empezar{animation:none;opacity:1}}
+/* Bandera para cambiar de idioma (Julio 15-12): arriba a la derecha, se ve la bandera del OTRO idioma */
+#idioma{position:fixed;top:max(18px,env(safe-area-inset-top));right:24px;z-index:12;width:66px;height:44px;padding:0;border:2px solid rgba(255,255,255,.9);border-radius:10px;overflow:hidden;cursor:pointer;background:#050a16;
+  box-shadow:0 .1em .4em rgba(0,0,0,.35),0 0 1em 2px rgba(190,160,255,.75);-webkit-tap-highlight-color:transparent;transition:transform .15s}
+#idioma svg{display:block;width:100%;height:100%}
+#idioma:active{transform:scale(.93)}
+#idioma:focus-visible{outline:4px solid #e0a100;outline-offset:4px}
+@media(orientation:portrait){#idioma{width:60px;height:40px}}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</head>
+<body>
+<!-- PANTALLA INICIAL: al tocarla empieza la animación con sonido -->
+<button id="toca" type="button"><canvas id="polvoToca" aria-hidden="true"></canvas><i aria-hidden="true"></i><span id="frase" data-t-html="tocaEmpezar">Toca <b>colores</b> para empezar</span></button>
+<div class="lienzo" id="lienzo">
+  <img id="img" src="explosion-luz.jpg" alt="">
+  <canvas id="luz" aria-hidden="true"></canvas>
+  <!-- NOMBRE DE LA APP: se puede cambiar aquí -->
+  <h1 id="nombre">colores</h1>
+  <!-- BOTÓN EMPEZAR: lleva a la selección de dibujos -->
+  <button id="empezar" type="button" data-t="empezar">Empezar</button>
+</div>
+<!-- IDIOMA: bandera del otro idioma; al tocarla cambia toda la app (textos en i18n.js) -->
+<button id="idioma" type="button"></button>
+<!-- PIE DE PÁGINA: se puede cambiar el texto aquí -->
+<p id="pie">@greenleafdgn V.1.1</p>
+<script>
+{
+const SIGUIENTE='colorear.html';  // Julio 15-12: sin página intermedia, el menú está en Colorear
+const ESPERA=10000; // milisegundos hasta pasar solo a la selección
+const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+let fuera=false;
+const ir=()=>{if(fuera)return;fuera=true;document.body.classList.add('sale');setTimeout(()=>location.href=SIGUIENTE,quieto?0:650)};
+const EN_CONSTRUCCION=true; // mientras se construye: no salta sola a la selección (solo con Empezar)
+// Polvo galáctico dentro del botón Empezar, igual que en la lámina y el menú
+{const el=$('empezar'),c=document.createElement('canvas'),w=c.width=360,h=c.height=140,g=c.getContext('2d');
+  const bg=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w*.6);bg.addColorStop(0,'#0e1a33');bg.addColorStop(.55,'#08101f');bg.addColorStop(1,'#04070f');g.fillStyle=bg;g.fillRect(0,0,w,h);
+  g.globalCompositeOperation='lighter';
+  for(let i=0;i<14;i++){const x=Math.random()*w,y=Math.random()*h,r=25+Math.random()*60,hu=Math.random()*360,gr=g.createRadialGradient(x,y,0,x,y,r);
+    gr.addColorStop(0,`hsla(${hu},90%,62%,.32)`);gr.addColorStop(1,`hsla(${hu},90%,62%,0)`);g.fillStyle=gr;g.fillRect(0,0,w,h)}
+  for(let i=0;i<420;i++){const x=Math.random()*w,y=Math.random()*h,r=Math.random()<.9?Math.random()*.9+.3:Math.random()*1.6+1,a=.35+Math.random()*.65;
+    g.fillStyle=Math.random()<.7?`rgba(255,255,255,${a})`:`hsla(${Math.random()*360},100%,75%,${a})`;g.beginPath();g.arc(x,y,r,0,6.283);g.fill()}
+  el.style.background=`url(${c.toDataURL()}) center/cover #050a16`}
+$('empezar').addEventListener('click',e=>{e.stopPropagation();sonido.acorde();ir()}); // Empezar siempre lleva a la selección
+function temporizador(){if(!EN_CONSTRUCCION){
+  document.body.addEventListener('click',ir); // tocar la pantalla salta a la selección
+  setTimeout(ir,quieto?3500:ESPERA);
+}}
+
+// La explosión ocupa el centro de la pantalla de la tablet, en vertical u horizontal; el nombre va encima.
+const cv=$('luz'),ctx=cv.getContext('2d'),box=$('lienzo'),nombre=$('nombre');
+let W,H,R,dpr,cxp,cyp,subeN=0;
+// Partir el nombre en letras, cada una con su vuelo al azar
+const rnd0=(a,b)=>a+Math.random()*(b-a),sg=()=>Math.random()<.5?-1:1;
+nombre.textContent=I18N.t('appNombre');  // «colores» / «colours» según el idioma (i18n.js)
+const txt=nombre.textContent.trim();nombre.setAttribute('aria-label',txt);
+const V=[];
+nombre.innerHTML=[...txt].map((c,i)=>{const del=2.3+i*.12,d=rnd0(2.2,2.6),e=(a,b)=>sg()*rnd0(a,b);
+  V.push({del,d,x1:e(.1,.4),y1:e(.1,.35),r1:e(8,25),r2:e(2,5)});
+  return`<span class="l" aria-hidden="true"><span class="s" data-c="${c.replace(/"/g,'&quot;')}" style="animation-delay:${-i*1.4}s">${c}</span></span>`}).join('');
+const letras=[...nombre.querySelectorAll('.l')];letras.forEach((l,i)=>l.fin=V[i].del+V[i].d*.86);
+// Polvo galáctico: miles de chispitas y nubes de color por toda la luz, que se funden con el fondo.
+// Se dibuja una vez en una capa aparte y luego solo se gira, para que la tablet vaya fluida.
+let polvo=[];
+function hazPolvo(R,llano){ // llano: repartido por igual en toda la superficie
+  const capas=[];
+  for(let c=0;c<2;c++){
+    const M=Math.ceil(R*1.7),cv2=document.createElement('canvas');cv2.width=cv2.height=M*2;const g=cv2.getContext('2d');
+    g.globalCompositeOperation='lighter';
+    if(c===0)for(let i=0;i<34;i++){ // nubes
+      const a=Math.random()*6.283,r=llano?M*Math.sqrt(Math.random())*.9:R*Math.pow(Math.random(),.8)*.9,x=M+Math.cos(a)*r,y=M+Math.sin(a)*r,rr=R*(.18+Math.random()*.32),h=Math.random()*360;
+      const gr=g.createRadialGradient(x,y,0,x,y,rr),al=llano?.09:.13*(1-r/R*.6);
+      gr.addColorStop(0,`hsla(${h},90%,65%,${al})`);gr.addColorStop(1,`hsla(${h},90%,60%,0)`);g.fillStyle=gr;g.fillRect(x-rr,y-rr,rr*2,rr*2)}
+    for(let i=0;i<(llano?7000:5500);i++){ // chispitas
+      const a=Math.random()*6.283,u=Math.random(),r=llano?M*.99*Math.sqrt(u):M*.98*Math.pow(u,.65),k=1-r/(M*.98),al=llano?.3+Math.random()*.6:Math.min(1,Math.pow(k,1.2)*(.5+Math.random()*.8));
+      g.fillStyle=Math.random()<.45?`rgba(255,255,255,${al})`:`hsla(${Math.random()*360},100%,${75+Math.random()*15}%,${al})`;
+      const z=.5+Math.random()*(Math.random()<.07?1.8:1);g.beginPath();g.arc(M+Math.cos(a)*r,M+Math.sin(a)*r,z,0,6.283);g.fill()}
+    capas.push(cv2)}
+  return capas;
+}
+function size(){
+  dpr=1;W=box.clientWidth;H=box.clientHeight;
+  cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  const d=Math.min(Math.max(W,H)*.95,Math.min(W,H)*1.15);cxp=W/2;cyp=H*.48;
+  Object.assign($('img').style,{left:cxp-d/2+'px',top:cyp-d/2+'px',width:d+'px',height:d+'px'});
+  R=d*.5;polvo=hazPolvo(R);
+  nombre.style.left=cxp+'px';subeN=H*.045;nombre.style.top=(cyp-subeN)+'px'; // el nombre, un poco por encima del centro de la luz
+  const fs=Math.min(d*.72,W*.8)/3.75;nombre.style.fontSize=fs+'px';
+  $('empezar').style.top=(H-88-Math.max(26,H*.03))+'px'; // abajo, dejando aire por encima del pie
+}
+size();addEventListener('resize',size);if(document.fonts)document.fonts.ready.then(size);
+// Vuelo de cada letra: sale del centro, revolotea y cae en su sitio (Web Animations, sin variables CSS)
+function vuelan(){
+  if(quieto||!Element.prototype.animate)return; // sin animación: las letras se quedan quietas y visibles
+  const pasado=performance.now()-t0,fs=parseFloat(nombre.style.fontSize)||100;
+  letras.forEach((l,i)=>{const v=V[i],cx=(nombre.offsetWidth/2-(l.offsetLeft+l.offsetWidth/2))/fs;
+    const T=(x,y,r,s2)=>`translate(${x.toFixed(2)}em,${y.toFixed(2)}em) rotate(${r|0}deg) scale(${s2})`;
+    // Entrada suave: nace en el centro de la luz, se separa un poco girando despacio y se posa en su sitio
+    l.animate([
+      {offset:0,opacity:0,transform:T(cx,0,0,.3)},
+      {offset:.15,opacity:1},
+      {offset:.45,transform:T(cx*.45+v.x1,v.y1,v.r1,1.08)},
+      {offset:.8,transform:T(0,-.04,v.r2,1.02)},
+      {offset:1,opacity:1,transform:'none'}
+    ],{duration:v.d*1000,delay:Math.max(0,v.del*1000-pasado),easing:'cubic-bezier(.33,0,.2,1)',fill:'both'});
+  });
+}
+
+// Explosión: destello blanco, rayos de todos los colores que salen disparados, giran y laten,
+// una gran ráfaga de chispas de colores y destellos en forma de estrella.
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const rayos=Array.from({length:72},(_,i)=>({a:i/72*Math.PI*2+rnd(-.05,.05),l:rnd(.4,1.1),w:rnd(.006,.026),h:i/72*360+rnd(-20,20),f:rnd(.4,1.4),o:rnd(0,6.3)}));
+const estrellas=Array.from({length:18},()=>({a:rnd(0,6.3),d:rnd(.15,.8),s:rnd(6,15),f:rnd(.6,1.6),o:rnd(0,6.3)}));
+let chispas=[];
+function chispa(fuerte,ox=0,oy=0){const a=rnd(0,6.3),v=rnd(.08,fuerte?.9:.25);return{x:ox,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,vida:rnd(1.2,3),s:rnd(1,fuerte?3.4:2.4),h:rnd(0,360)}}
+function destello(x,y,s,al){
+  ctx.globalAlpha=al;ctx.fillStyle='#fff';ctx.beginPath();
+  ctx.moveTo(x,y-s);ctx.quadraticCurveTo(x,y,x+s,y);ctx.quadraticCurveTo(x,y,x,y+s);ctx.quadraticCurveTo(x,y,x-s,y);ctx.quadraticCurveTo(x,y,x,y-s);ctx.fill();
+}
+let t0=performance.now(),antes=t0;
+function frame(now){
+  const t=Math.max(0,(now-t0)/1000),dt=Math.max(0,Math.min(.05,(now-antes)/1000));antes=now;
+  ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='lighter';
+  const cx=cxp,cy=cyp;
+  // 1. Destello inicial
+  if(t<2.6){const k=Math.min(1,t/.3),fin=t<.3?1:Math.max(0,1-(t-.3)/2.3);
+    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R*1.7*k+1);
+    g.addColorStop(0,`rgba(255,255,255,${fin})`);g.addColorStop(.15,`hsla(${t*240%360},100%,70%,${.7*fin})`);g.addColorStop(.4,`hsla(${(t*240+120)%360},100%,62%,${.45*fin})`);g.addColorStop(.7,`hsla(${(t*240+240)%360},100%,60%,${.2*fin})`);g.addColorStop(1,'hsla(0,0%,100%,0)');
+    ctx.globalAlpha=1;ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+  // 1b. Segundo estallido de luz cuando salen disparadas las letras
+  if(t>2.3&&t<3.4){const p=(t-2.3)/1.1,fin=Math.pow(1-p,2),g=ctx.createRadialGradient(cx,cy,0,cx,cy,R*.9*(.4+p));
+    g.addColorStop(0,`rgba(255,255,255,${.6*fin})`);g.addColorStop(.3,`hsla(${t*300%360},100%,68%,${.5*fin})`);g.addColorStop(.65,`hsla(${(t*300+150)%360},100%,60%,${.25*fin})`);g.addColorStop(1,'hsla(0,0%,100%,0)');ctx.globalAlpha=1;ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+  // 3. Rayos de todos los colores
+  const crece=Math.min(1,Math.max(0,(t-.1)/1.4)),ease=1-Math.pow(1-crece,3),giro=t*.18;
+  // 2. Polvo galáctico: se abre con el estallido, gira despacio y titila
+  polvo.forEach((p,i)=>{const sc=.35+.65*ease;ctx.save();ctx.translate(cx,cy);ctx.rotate((i?-1:1)*t*.03+i);ctx.scale(sc,sc);
+    ctx.globalAlpha=ease*(.75+.25*Math.sin(t*1.2+i*2));ctx.drawImage(p,-p.width/2,-p.height/2);ctx.restore()});
+  for(const r of rayos){
+    const late=.55+.45*Math.sin(t*r.f+r.o),len=R*r.l*ease*(.85+.15*late),a=r.a+giro;
+    const ex=cx+Math.cos(a)*len,ey=cy+Math.sin(a)*len,hw=r.w*R*(.6+.4*late);
+    const nx=-Math.sin(a)*hw,ny=Math.cos(a)*hw;
+    const g=ctx.createLinearGradient(cx,cy,ex,ey),hue=(r.h+t*30)%360;
+    g.addColorStop(0,'rgba(255,255,255,.6)');g.addColorStop(.22,`hsla(${hue},100%,65%,.5)`);g.addColorStop(1,`hsla(${hue},100%,60%,0)`);
+    ctx.globalAlpha=.6+.4*late;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(cx+nx*.2,cy+ny*.2);ctx.lineTo(ex+nx,ey+ny);ctx.lineTo(ex-nx,ey-ny);ctx.lineTo(cx-nx*.2,cy-ny*.2);ctx.fill();
+  }
+  // 4. Brillo central que respira
+  for(let i=0;i<6;i++){const a=i/6*6.283+t*.7,dd=R*.13*(1+.4*Math.sin(t*1.1+i)),bx=cx+Math.cos(a)*dd,by=cy+Math.sin(a)*dd,rb=R*(.28+.06*Math.sin(t*1.7+i*2))*ease+1,gb=ctx.createRadialGradient(bx,by,0,bx,by,rb),hc=(i*60+t*50)%360;
+    gb.addColorStop(0,`hsla(${hc},100%,65%,.32)`);gb.addColorStop(1,`hsla(${hc},100%,60%,0)`);ctx.globalAlpha=1;ctx.fillStyle=gb;ctx.fillRect(bx-rb,by-rb,rb*2,rb*2)}
+  // 5. Chispas: gran ráfaga al estallar y luego un goteo continuo
+  if(t>.1&&t<.6)for(let i=0;i<20;i++)chispas.push(chispa(true));
+  if(t>1.3&&t<1.7)for(let i=0;i<14;i++)chispas.push(chispa(true));
+  if(t>2.35&&t<2.6)for(let i=0;i<16;i++)chispas.push(chispa(true));
+  if(t>4&&(t-4)%2.5<.2)for(let i=0;i<8;i++)chispas.push(chispa(true));
+  // Chispitas cuando cada letra cae en su sitio
+  for(const l of letras)if(!l.posada&&t>l.fin){l.posada=1;sonido.campana(letras.indexOf(l));const ox=l.offsetLeft+l.offsetWidth/2-nombre.offsetWidth/2;
+    for(let i=0;i<12;i++)chispas.push(chispa(false,ox,rnd(-.3,.3)*nombre.offsetHeight-subeN))}
+  if(t>1.7&&chispas.length<220&&Math.random()<.9)chispas.push(chispa(false));
+  chispas=chispas.filter(c=>(c.t+=dt)<c.vida);
+  for(const c of chispas){c.x+=c.vx*dt*R*.9;c.y+=c.vy*dt*R*.9;c.vx*=.985;c.vy*=.985;
+    const al=Math.sin(Math.PI*c.t/c.vida);ctx.globalAlpha=al;ctx.fillStyle=`hsl(${c.h},100%,72%)`;
+    ctx.beginPath();ctx.arc(cx+c.x,cy+c.y,c.s,0,6.3);ctx.fill()}
+  // 6. Destellos en forma de estrella
+  if(t>.5)for(const e of estrellas){const al=Math.max(0,Math.sin(t*e.f+e.o))**3;
+    destello(cx+Math.cos(e.a)*e.d*R,cy+Math.sin(e.a)*e.d*R*1.1,e.s*(.6+.4*al),al*.95)}
+  ctx.globalAlpha=1;
+  if(!fuera)requestAnimationFrame(frame);
+}
+
+// Sonido: todo se genera aquí con el sintetizador del navegador (Web Audio), sin archivos ni derechos de autor.
+const sonido=(()=>{
+  let A,out,eco;
+  const ok=()=>A&&A.state!=='closed';
+  function prepara(){
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    A=new C();out=A.createGain();out.gain.value=.55;out.connect(A.destination);
+    // Eco de sala: una cola de ruido que se apaga, para que todo suene amplio
+    const n=A.sampleRate*2.8,b=A.createBuffer(2,n,A.sampleRate);
+    for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}
+    eco=A.createConvolver();eco.buffer=b;const ge=A.createGain();ge.gain.value=.35;eco.connect(ge);ge.connect(out);
+  }
+  const env=(g,t,at,pico,dur)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pico,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+dur)};
+  function nota(f,t,dur,vol,tipo='sine'){const o=A.createOscillator(),g=A.createGain();o.type=tipo;o.frequency.value=f;env(g,t,.008,vol,dur);o.connect(g);g.connect(out);g.connect(eco);o.start(t);o.stop(t+dur+.1)}
+  function estallido(t){
+    // golpe grave
+    const o=A.createOscillator(),g=A.createGain();o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(38,t+1.2);env(g,t,.02,.9,1.6);o.connect(g);g.connect(out);o.start(t);o.stop(t+1.8);
+    // soplo de luz: ruido que se abre y se cierra
+    const n=A.sampleRate*3,b=A.createBuffer(1,n,A.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+    const r=A.createBufferSource(),f=A.createBiquadFilter(),gr=A.createGain();r.buffer=b;f.type='bandpass';f.Q.value=.8;
+    f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(4500,t+.35);f.frequency.exponentialRampToValueAtTime(500,t+2.6);
+    env(gr,t,.04,.55,2.8);r.connect(f);f.connect(gr);gr.connect(out);gr.connect(eco);r.start(t);r.stop(t+3);
+  }
+  function brillo(t){ // chispitas agudas durante el estallido
+    const esc=[1568,1760,2093,2349,2637,3136,3520];
+    for(let i=0;i<26;i++){const tt=t+.15+Math.random()*2.6;nota(esc[(Math.random()*esc.length)|0]*(Math.random()<.3?2:1),tt,.5+Math.random()*.6,.05+Math.random()*.05)}
+  }
+  function manto(t){ // acorde suave de fondo, como de magia
+    [261.6,329.6,392,493.9,587.3].forEach((f,i)=>{for(const det of[-4,4]){const o=A.createOscillator(),g=A.createGain(),lp=A.createBiquadFilter();
+      o.type='triangle';o.frequency.value=f;o.detune.value=det;lp.type='lowpass';lp.frequency.value=1400;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.045,t+1.6+i*.15);g.gain.setValueAtTime(.045,t+6);g.gain.exponentialRampToValueAtTime(.0001,t+10);
+      o.connect(lp);lp.connect(g);g.connect(out);g.connect(eco);o.start(t);o.stop(t+10.2)}});
+  }
+  return{
+    inicio(){try{prepara();if(!A)return;A.resume&&A.resume();const t=A.currentTime+.05;estallido(t);brillo(t);manto(t+.3)}catch(e){}},
+    campana(i){try{if(!ok())return;const f=[1046.5,1174.7,1318.5,1568,1760,2093,2349.3][i%7],t=A.currentTime;nota(f,t,1.8,.16);nota(f*2.01,t,1,.05);nota(f*3,t,.5,.02)}catch(e){}},
+    acorde(){try{if(!ok())return;const t=A.currentTime;[523.3,659.3,784,1046.5].forEach((f,i)=>nota(f,t+i*.06,1.4,.12,'triangle'))}catch(e){}}
+  };
+})();
+
+// Al tocar la pantalla inicial: suena y empieza todo a la vez
+function empieza(){
+  if(document.body.classList.contains('va'))return;
+  sonido.inicio();
+  document.body.classList.add('va');
+  t0=performance.now();antes=t0;
+  if(!quieto)requestAnimationFrame(frame);
+  (document.fonts?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(()=>{size();vuelan()});
+  temporizador();
+}
+$('toca').addEventListener('click',e=>{e.stopPropagation();empieza()});
+// «colores» de la frase inicial, cada letra con un color de la paleta
+function colorFrase(){const b=$('frase').querySelector('b'),COL=['#c58bff','#ff6fb8','#6fb6ff','#ffd84d','#6ee7a0','#7fd3ff','#ff9a5c'];
+ if(b)b.innerHTML=[...b.textContent].map((c,i)=>`<em style="font-style:normal;color:${COL[i%COL.length]}">${c}</em>`).join('')}
+// Idioma: textos de i18n.js; la bandera muestra el otro idioma (inglesa en español, española en inglés)
+function ponBandera(){const otro=I18N.idioma==='es'?'en':'es',b=$('idioma');b.innerHTML=I18N.BANDERAS[otro];b.dataset.l=otro;const sv=b.querySelector('svg');if(sv)sv.setAttribute('preserveAspectRatio','xMidYMid slice');  // Julio 15-12 13:00: la bandera ocupa toda su casilla
+
+  b.setAttribute('aria-label',I18N.NOMBRE[otro]);b.title=I18N.NOMBRE[otro]}
+I18N.aplica();colorFrase();ponBandera();
+// el nombre de la app cambia letra a letra (colores / colours tienen las mismas 7 letras; si no, se recarga)
+function ponNombre(){const n=[...I18N.t('appNombre')],ls=[...nombre.querySelectorAll('.l .s')];
+  if(n.length!==ls.length){location.reload();return}
+  ls.forEach((s,i)=>{s.textContent=n[i];s.dataset.c=n[i]});nombre.setAttribute('aria-label',n.join(''))}
+I18N.alCambiar(()=>{ponNombre();colorFrase();ponBandera();size()});
+$('idioma').addEventListener('click',e=>{e.stopPropagation();I18N.cambia($('idioma').dataset.l)});
+
+// Polvo galáctico también en la pantalla inicial, girando despacio alrededor de la lucecita
+{
+  const c=$('polvoToca'),g=c.getContext('2d'),luz=$('toca').querySelector('i');let capas=[],cx=0,cy=0;
+  const ajusta=()=>{c.width=innerWidth;c.height=innerHeight;const r=luz.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;
+    capas=[...hazPolvo(Math.hypot(innerWidth,innerHeight)/2/1.7*1.05,true),...hazPolvo(Math.min(innerWidth,innerHeight)*.42)]};
+  ajusta();addEventListener('resize',ajusta);
+  const tp=performance.now();
+  const pinta=now=>{
+    if(document.body.classList.contains('va'))return; // al empezar, se para
+    const t=(now-tp)/1000;g.clearRect(0,0,c.width,c.height);g.globalCompositeOperation='lighter';
+    capas.forEach((p,i)=>{g.save();g.translate(i<2?c.width/2:cx,i<2?c.height/2:cy);g.rotate((i%2?-1:1)*t*(i<2?.012:.025)+i);const sc=1+.03*Math.sin(t*.8+i);g.scale(sc,sc);
+      g.globalAlpha=.7+.3*Math.sin(t*1.1+i*2);g.drawImage(p,-p.width/2,-p.height/2);g.restore()});
+    // el polvo se va difuminando hacia los bordes de la pantalla
+    g.save();g.globalCompositeOperation='destination-in';g.globalAlpha=1;g.translate(c.width/2,c.height/2);g.scale(c.width/2,c.height/2);
+    const v=g.createRadialGradient(0,0,0,0,0,1.15);v.addColorStop(0,'rgba(0,0,0,1)');v.addColorStop(.45,'rgba(0,0,0,.9)');v.addColorStop(.8,'rgba(0,0,0,.35)');v.addColorStop(1,'rgba(0,0,0,.05)');
+    g.fillStyle=v;g.fillRect(-1.2,-1.2,2.4,2.4);g.restore();
+    if(!quieto)requestAnimationFrame(pinta)};
+  requestAnimationFrame(pinta);
+}
+}
+</script>
+</body>
+</html>

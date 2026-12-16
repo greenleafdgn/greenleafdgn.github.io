@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Colorear</title>
+<script src="i18n.js"></script>
+<meta name="claude:search" content="Página Colorear de una app de colorear por números para tablet: elegir una de nuestras láminas. Mismo fondo azul casi negro con polvo de estrellas que el menú, tarjetas grandes con el dibujo y su nombre, botón galáctico Menú principal.">
+<meta name="theme-color" content="#050a16">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&family=Atkinson+Hyperlegible:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+/* FONDO COMÚN (igual que el menú principal): azul casi negro + polvo de estrellas */
+body{min-height:100dvh;overflow:hidden;background:radial-gradient(ellipse 75% 65% at 50% 40%,#0e1a33 0%,#08101f 55%,#04070f 100%) fixed #050a16;color:#fff;
+  
+  font:700 20px/1.3 "Atkinson Hyperlegible",system-ui,sans-serif;animation:entra .8s ease-out;-webkit-tap-highlight-color:transparent}
+@keyframes entra{from{opacity:0}to{opacity:1}}
+#polvo{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+/* Botón galáctico: el mismo de la lámina y del menú */
+.galaxy{display:flex;align-items:center;justify-content:center;height:52px;padding:0 22px;border-radius:999px;cursor:pointer;
+  font:700 20px/1.1 "Atkinson Hyperlegible",system-ui,sans-serif;color:#fff;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.6);
+  border:2px solid rgba(255,255,255,.85);background:radial-gradient(ellipse at 50% 48%,#0e1a33 0%,#08101f 55%,#04070f 100%) center/cover;
+  box-shadow:0 .1em .4em rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7),0 0 1.1em 2px rgba(190,160,255,.8);
+  animation:galaxia 14s linear infinite;transition:transform .15s}
+.galaxy:active{transform:scale(.96)}
+.galaxy:focus-visible,.lam:focus-visible{outline:4px solid #e0a100;outline-offset:4px}
+@keyframes galaxia{to{filter:hue-rotate(360deg)}}
+/* Cabecera: botón Menú principal a la izquierda, título en el centro */
+#cab{position:fixed;left:0;right:0;top:0;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;
+  padding:max(18px,env(safe-area-inset-top)) clamp(24px,4vw,56px) 0}  /* 16-12 18:48 Julio: botones alineados con los bordes de las portadas (mismo margen que #lista) */
+#menu{grid-column:1;justify-self:start;width:46px;height:46px;padding:0}
+#menu svg{width:24px;height:24px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#menu.oculto{visibility:hidden}
+/* Ko-fi (Julio 16-12): 18:51 solo la taza, botón galáctico redondo arriba a la derecha (como la flecha de volver a la izquierda); abre ko-fi.com/greenleafdgn */
+#kofi{grid-column:3;justify-self:end;width:46px;height:46px;padding:0;text-decoration:none}
+/* si no cabe arriba (vertical con «Seguir pintando»), baja a la esquina de abajo a la derecha */
+#kofi.abajo{position:fixed;right:clamp(24px,4vw,56px);bottom:max(8px,env(safe-area-inset-bottom));z-index:3}
+#kofi svg{width:32px;height:32px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+/* MENÚ (Julio 15-12 11:26: la página intermedia desaparece, sus botones van aquí): Estudio / Galería (15-12 11:28: sin botón Colorear, ya estamos en Colorear) */
+#secciones{grid-column:2;display:flex;gap:clamp(10px,2vw,22px)}  /* 16-12 18:51 Julio: botones centrados (antes a la izquierda) */
+#cab.apretado #secciones{gap:6px}#cab.apretado #secciones .galaxy{font-size:15px;padding:0 10px}  /* si no caben (vertical con «Seguir pintando») */
+#secciones .galaxy{height:46px;min-width:7.4em;padding:0 18px;font-size:18px;gap:8px}
+#secciones .galaxy[hidden]{display:none}
+/* Ayuda: cómo se pinta, en pasos grandes (Julio 15-12 11:30) */
+#ayuda,#ajustes{position:fixed;inset:0;z-index:5;display:none;place-items:center;background:rgba(4,7,15,.72);padding:16px}
+#ayuda.show,#ajustes.show{display:grid}
+#ayuda .caja,#ajustes .caja{max-width:620px;width:100%;max-height:calc(100vh - 32px);overflow:auto;border:2px solid rgba(255,255,255,.85);border-radius:26px;padding:24px 26px 20px;
+  background:radial-gradient(ellipse at 50% 30%,#13224a 0%,#0a142b 60%,#060b18 100%);box-shadow:0 0 1.4em 3px rgba(190,160,255,.6)}
+#ayuda h2,#ajustes h2{margin:0 0 14px;font:800 28px/1.1 "M PLUS Rounded 1c",system-ui,sans-serif;text-align:center}
+#ayuda ol{margin:0;padding:0;list-style:none;counter-reset:p;display:grid;gap:12px}
+#ayuda li{counter-increment:p;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;font:700 20px/1.3 "Atkinson Hyperlegible",system-ui,sans-serif}
+#ayuda li::before{content:counter(p);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:2px solid #fff;background:#24124a;box-shadow:0 0 .7em 1px rgba(190,160,255,.8)}
+#ayuda .vale,#ajustes .vale{margin:20px auto 0;min-width:10em}
+#ajustes .fila{display:grid;gap:10px;margin:14px 0;font:700 20px/1.3 "Atkinson Hyperlegible",system-ui,sans-serif}
+#ajustes .ops{display:flex;gap:12px;flex-wrap:wrap}
+#ajustes .op{min-width:7em;height:50px;opacity:.55;box-shadow:0 .1em .4em rgba(0,0,0,.35)}
+#ajustes .op[aria-pressed=true]{opacity:1;box-shadow:0 .1em .4em rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7),0 0 1.1em 2px rgba(190,160,255,.9)}
+#ajustes .op[aria-pressed=true]::before{content:"✓ "}
+@media(max-width:900px){#secciones{gap:8px}#secciones .galaxy{min-width:0;font-size:16px;padding:0 13px}}
+.nota{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:4;height:auto;padding:12px 26px;opacity:0;pointer-events:none;transition:opacity .25s}
+.nota.show{opacity:1}
+h1{margin:0;font:800 clamp(30px,4.6vmin,44px)/1 "M PLUS Rounded 1c",system-ui,sans-serif;letter-spacing:.03em;text-shadow:0 2px 14px rgba(190,160,255,.55)}
+/* LISTA DE LÁMINAS: tarjetas grandes, se desliza hacia abajo si hay muchas */
+#lista{position:fixed;left:0;right:0;top:96px;bottom:64px;z-index:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,80vw),1fr));align-content:start;justify-content:center;gap:clamp(22px,3vmin,36px);
+  padding:16px clamp(24px,4vw,56px) 24px}
+#lista.pocas{grid-template-columns:repeat(auto-fit,minmax(min(260px,80vw),320px));align-content:center}
+.lam{position:relative;display:flex;flex-direction:column;gap:12px;padding:12px 12px 14px;border-radius:26px;cursor:pointer;color:#fff;text-align:center;
+  font:700 22px/1.2 "Atkinson Hyperlegible",system-ui,sans-serif;border:2px solid rgba(255,255,255,.85);background:rgba(8,16,31,.75);
+  box-shadow:0 .2em .8em rgba(0,0,0,.4),0 0 1.1em 2px rgba(190,160,255,.55);transition:transform .15s}
+.lam:active{transform:scale(.97)}
+.lam .foto{aspect-ratio:3/4;border-radius:16px;background:#fff center/contain no-repeat}
+.lam .etq{position:absolute;top:22px;right:22px;padding:6px 14px;height:auto;font-size:17px}
+/* COLECCIONES: siempre caben 6 en la pantalla, sin deslizar (horizontal 3x2, vertical 2x3) */
+#lista.colec{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));align-content:stretch;overflow:hidden;padding-bottom:16px}
+@media(orientation:portrait){#lista.colec{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}}
+/* Más de 6 colecciones (Julio 16-12, Comunidad): mismo tamaño de hueco que con 6 (horizontal 3 columnas x 2 filas por pantalla, vertical 2 x 3) y el resto se ve deslizando hacia abajo */
+#lista.colec.h8{--g:clamp(22px,3vmin,36px);gap:var(--g);overflow-y:auto;align-content:start;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:calc((100% - var(--g))/2)}
+@media(orientation:portrait){#lista.colec.h8{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:calc((100% - 2*var(--g))/3)}}
+#lista.colec .lam{min-height:0}
+#lista.colec .foto{flex:1 1 auto;min-height:0;aspect-ratio:auto;background-size:cover}
+#lista.colec .etq{top:auto;bottom:24px;right:auto;left:50%;transform:translateX(-50%);white-space:nowrap}  /* «Colección del mes»: abajo centrada, sin tapar el título de la portada */
+#lista.colec .vacia{cursor:default;opacity:.75}
+#lista.colec .vacia:active{transform:none}
+#lista.colec .dib .tit{flex:none}
+/* Nombre de la colección: texto blanco como el de los botones de polvo, sin botón; se toca la portada */
+#lista.colec .tit.nombre{min-height:0;padding:2px 0 0;font-size:20px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6),0 0 10px rgba(190,160,255,.8)}
+#lista.colec .vacia .foto{background-color:#08101f;display:flex;align-items:center;justify-content:center}  /* «Próximamente» dentro del hueco */
+/* Tarjeta de dibujo, como en la vista de pruebas: portada con borde blanco y brillo violeta, título debajo y un botón galáctico por nivel */
+.dib{padding:0;border:0;border-radius:0;background:none;box-shadow:none;gap:10px;text-align:center;cursor:pointer}
+.dib:active{transform:scale(.97)}
+.dib .etq{top:12px;right:12px}
+/* Nombre de la lámina en un botón galáctico (polvo), como los del menú (Julio 14-12) */
+.dib .tit.galaxy{align-self:center;width:auto;max-width:100%;height:auto;min-height:40px;padding:4px 16px;white-space:normal;line-height:1.15;font-size:16px;text-align:center}
+.dib .foto{border-radius:14px;border:2px solid rgba(255,255,255,.85);background-color:#fff;background-size:cover;box-shadow:0 .2em .6em rgba(0,0,0,.45),0 0 1.1em 2px rgba(190,160,255,.7)}
+.dib .tit{display:flex;align-items:center;justify-content:center;min-height:2.5em;line-height:1.2;font-size:19px}  /* todos los títulos ocupan lo mismo (hasta 2 líneas) */
+.dib .nivbotones{display:flex;gap:10px;margin-top:auto}
+.dib .nivel{flex:1;height:46px;padding:0 10px;font-size:17px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 .9em 1px rgba(190,160,255,.8)}
+/* Pie de página: igual que en la presentación y el menú */
+#pie{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));z-index:2;margin:0;text-align:center;font:700 clamp(16px,2vmin,20px)/1 "M PLUS Rounded 1c","Nunito",system-ui,sans-serif;letter-spacing:.04em;color:#5b6472;pointer-events:none}
+@media(prefers-reduced-motion:reduce){body,.galaxy{animation:none}}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</head>
+<body>
+<canvas id="polvo" aria-hidden="true"></canvas>
+<header id="cab">
+  <button class="galaxy" id="menu" type="button" aria-label="Volver al menú principal" data-t-aria="volverMenu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button>
+  <nav id="secciones" aria-label="Menú" data-t-aria="menu">
+    <button class="galaxy" id="sec-seguir" type="button" hidden data-t="seguir">Seguir pintando</button>
+    <button class="galaxy" id="sec-estudio" type="button" data-t="estudio">Mi estudio</button>
+    <button class="galaxy" id="sec-galeria" type="button" data-t="galeria">Mi galería</button>
+    <button class="galaxy" id="sec-comunidad" type="button" data-t="comunidad">Mi comunidad</button>
+    <button class="galaxy" id="sec-ajustes" type="button" data-t="ajustes">Ajustes</button>
+    <button class="galaxy" id="sec-ayuda" type="button" data-t="ayuda">Ayuda</button>
+  </nav>
+  <a class="galaxy" id="kofi" href="https://ko-fi.com/greenleafdgn" target="_blank" rel="noopener" aria-label="Invítame a un café en Ko-fi" data-t-aria="kofi"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 10h18v9a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7z" fill="#fff"/><path d="M23 12h2.5a3.5 3.5 0 0 1 0 7H23" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M14 22.5c-3-2.2-5-3.9-5-6a2.4 2.4 0 0 1 5-1 2.4 2.4 0 0 1 5 1c0 2.1-2 3.8-5 6z" fill="#ff5e5b"/></svg></a>
+</header>
+<div id="ayuda" role="dialog" aria-modal="true" aria-labelledby="ayudaT"><div class="caja">
+  <h2 id="ayudaT" data-t="ayudaT">Cómo pintar</h2>
+  <ol>
+    <li data-t="ayuda1">Elige una colección y después una lámina.</li>
+    <li data-t="ayuda2">Toca un círculo de color abajo: las zonas con su número se marcan con rayas.</li>
+    <li data-t="ayuda3">Si no quieres las rayas, toca el botón «Colores» para quitar la marca (y otra vez para volver a ponerla).</li>
+    <li data-t="ayuda4">Toca cada zona con ese número para pintarla.</li>
+    <li data-t="ayuda5">Con dos dedos amplías el dibujo; con un dedo lo mueves.</li>
+    <li data-t="ayuda6">¿No encuentras una zona? Toca la bombilla amarilla y una flecha te la señala.</li>
+    <li data-t="ayuda7">Al terminar verás el nombre de la lámina, y se guardará sola en Mi estudio.</li>
+  </ol>
+  <button class="galaxy vale" id="ayudaOk" type="button" data-t="entendido">Entendido</button>
+</div></div>
+<div id="ajustes" role="dialog" aria-modal="true" aria-labelledby="ajustesT"><div class="caja">
+  <h2 id="ajustesT" data-t="ajustes">Ajustes</h2>
+  <div class="fila"><span data-t="sonido">Sonido</span><div class="ops" data-k="sonido"><button class="galaxy op" type="button" data-v="true" data-t="si">Sí</button><button class="galaxy op" type="button" data-v="false" data-t="no">No</button></div></div>
+  <div class="fila"><span data-t="marcarAlEntrar">Marcar zonas (Colores) al entrar</span><div class="ops" data-k="colores"><button class="galaxy op" type="button" data-v="true" data-t="si">Sí</button><button class="galaxy op" type="button" data-v="false" data-t="no">No</button></div></div>
+  <div class="fila"><span data-t="tamanoNumeros">Tamaño de los números</span><div class="ops" data-k="numeros"><button class="galaxy op" type="button" data-v="normal" data-t="normal">Normal</button><button class="galaxy op" type="button" data-v="grande" data-t="grande">Grande</button></div></div>
+  <div class="fila"><span data-t="idioma">Idioma</span><div class="ops" id="idiomas"><button class="galaxy op" type="button" data-l="es">Español</button><button class="galaxy op" type="button" data-l="en">English</button></div></div>
+  <button class="galaxy vale" id="ajustesOk" type="button" data-t="listo">Listo</button>
+</div></div>
+<div class="nota galaxy" id="nota" role="status" aria-live="polite"></div>
+<main id="lista" aria-label="Elige un dibujo"></main>
+<!-- PIE DE PÁGINA: se puede cambiar el texto aquí -->
+<p id="pie">@greenleafdgn V.1.1</p>
+<script>
+{
+// Colección itinerante (cambia cada mes): campos «itinerante» y «etiqueta» en catalogo.json; la etiqueta sale arriba a la derecha de la portada.
+// Portada de cada colección: campo «portada» de la colección en catalogo.json (una foto, la hará Julio); si no hay, la portada de su primera lámina.
+// LAS COLECCIONES Y LÁMINAS se leen de catalogo.json (el mismo que usa lamina.html).
+// Para añadir una lámina: herramientas/nueva_lamina.py. Siempre se ven 6 huecos de colección: los que faltan salen como "Próximamente".
+const HUECOS=6,VERTICAL=matchMedia('(orientation:portrait)');  // hasta 6 colecciones: 6 huecos; más: 9 en horizontal (3x3), 8 en vertical (2x4)
+const T=I18N.t,TR=I18N.tr;  // textos en el idioma elegido (i18n.js) y nombres del catálogo traducidos (nombre_en, titulo_en...)
+I18N.aplica();
+const NIVELES=[['facil','Fácil'],['medio','Medio'],['dificil','Difícil']];
+let COLECCIONES=[],LAMINAS=[];
+const LAMINA='lamina.html',ESTUDIO='estudio.html',GALERIA='galeria.html';  // Estudio y Galería: sus páginas aún no existen («Próximamente»)
+const $=id=>document.getElementById(id);
+// Julio 14-12 23:34: el nombre de la lámina no sale en la tarjeta hasta que se termina (lamina.html guarda 'colorear-<id>-fin')
+const terminada=l=>{try{return localStorage.getItem('colorear-'+l.id+'-fin')==='1'}catch(e){return false}};
+const empezada=l=>{try{return Object.keys(JSON.parse(localStorage.getItem('colorear-'+l.id+'-v2')||'{}')).length>0}catch(e){return false}};
+// Un mismo dibujo puede tener varios niveles: se agrupan por su carpeta (laminas/<colección>/<dibujo>/)
+const grupo=l=>(l.foto||l.img||l.id).split('/').slice(0,3).join('/');
+function dibujos(col){const m=new Map();LAMINAS.filter(l=>l.coleccion===col).forEach(l=>{const g=grupo(l);if(!m.has(g))m.set(g,[]);m.get(g).push(l)});
+  return [...m.values()].map(ls=>ls.sort((x,y)=>NIVELES.findIndex(n=>n[0]===x.nivel)-NIVELES.findIndex(n=>n[0]===y.nivel)))}
+
+// Pantallas: colecciones -> dibujos de la colección (se salta si solo hay uno) -> nivel
+const lista=$('lista');let vista={tipo:'colec'};
+function tarjeta(attr,img,texto,etq){return `<button class="lam" type="button" ${attr} aria-label="${texto}${etq?', '+etq.toLowerCase():''}">
+    <span class="foto" style="background-image:url(${img})"></span>${texto}${etq?`<span class="galaxy etq">${etq}</span>`:''}</button>`}
+function pinta(){
+  let html,n=0;
+  if(vista.tipo==='colec'){lista.setAttribute('aria-label',T('eligeColeccion'));
+    const mas=COLECCIONES.length>HUECOS,hn=mas?(VERTICAL.matches?8:9):HUECOS;lista.classList.toggle('h8',mas);
+    const hs=[...COLECCIONES];while(hs.length<hn)hs.push(null);
+    // como las láminas: portada sin recuadro (se toca la portada) ; el nombre debajo solo si no tiene portada propia (la portada ya lleva el título)
+    html=hs.map(c=>{const d=c&&dibujos(c.id);return d&&d.length?
+      `<button class="lam dib" type="button" data-c="${c.id}" aria-label="${TR(c,'nombre')}"><span class="foto" style="background-image:url(${TR(c,'portada')||d[0][0].mini})"></span>${c.portada?'':`<span class="tit nombre">${TR(c,'nombre')}</span>`}${c.etiqueta?`<span class="galaxy etq">${TR(c,'etiqueta')}</span>`:''}</button>`:
+      `<div class="lam dib vacia" aria-label="${c?TR(c,'nombre')+', '+T('proximamenteMin'):T('proximamente')}">${c&&c.portada?`<span class="foto" style="background-image:url(${TR(c,'portada')})"></span>`:`<span class="foto polvo"><span class="tit nombre">${c?TR(c,'nombre'):T('proximamente')}</span></span>`}${c&&c.etiqueta?`<span class="galaxy etq">${TR(c,'etiqueta')}</span>`:''}</div>`}).join('')}
+  else{const ds=dibujos(vista.col);n=ds.length;lista.setAttribute('aria-label',T('eligeDibujo'));
+    // una tarjeta por dibujo (portada y título). Se abre el nivel más fácil; los niveles superiores se ofrecen
+    // al terminar la lámina ("¿Subir de nivel?"). Si ya se empezó un nivel superior, se abre ese.
+    html=ds.map(ls=>{const em=ls.filter(empezada),l=em.length?em[em.length-1]:ls[0];
+      return `<button class="lam dib" type="button" data-id="${l.id}" aria-label="${I18N.titulo(ls[0])}${em.length?', '+T('empezadoMin'):''}"><span class="foto" style="background-image:url(${ls[0].mini})"></span>${ls.some(terminada)?`<span class="tit galaxy">${I18N.titulo(ls[0])}</span>`:''}${em.length?`<span class="galaxy etq">${T('empezado')}</span>`:''}</button>`}).join('')}
+  lista.classList.toggle('colec',vista.tipo==='colec');
+  lista.classList.toggle('pocas',vista.tipo==='dibujos'&&n<4);lista.innerHTML=html;lista.scrollTop=0;
+  lista.querySelectorAll('.galaxy,.polvo').forEach(polvoBoton);
+  $('menu').setAttribute('aria-label',T(vista.tipo==='colec'?'volverMenu':'volverColecciones'));$('menu').classList.toggle('oculto',vista.tipo==='colec');colocaKofi();  // en las colecciones no hay a dónde volver
+  try{sessionStorage.setItem('colorear-vista',JSON.stringify(vista))}catch(e){}
+}
+function abreColeccion(col){vista={tipo:'dibujos',col};pinta()}
+function atras(){vista={tipo:'colec'};pinta()}
+VERTICAL.addEventListener('change',()=>{if(vista.tipo==='colec'&&COLECCIONES.length>HUECOS)pinta()});  // al girar cambia el número de huecos
+
+// Polvo galáctico dentro de cada botón galáctico
+function polvoBoton(el){const c=document.createElement('canvas'),w=c.width=360,h=c.height=140,g=c.getContext('2d');
+  const bg=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w*.6);bg.addColorStop(0,'#0e1a33');bg.addColorStop(.55,'#08101f');bg.addColorStop(1,'#04070f');g.fillStyle=bg;g.fillRect(0,0,w,h);
+  g.globalCompositeOperation='lighter';
+  for(let i=0;i<14;i++){const x=Math.random()*w,y=Math.random()*h,r=25+Math.random()*60,hu=Math.random()*360,gr=g.createRadialGradient(x,y,0,x,y,r);
+    gr.addColorStop(0,`hsla(${hu},90%,62%,.32)`);gr.addColorStop(1,`hsla(${hu},90%,62%,0)`);g.fillStyle=gr;g.fillRect(0,0,w,h)}
+  for(let i=0;i<420;i++){const x=Math.random()*w,y=Math.random()*h,r=Math.random()<.9?Math.random()*.9+.3:Math.random()*1.6+1,a=.35+Math.random()*.65;
+    g.fillStyle=Math.random()<.7?`rgba(255,255,255,${a})`:`hsla(${Math.random()*360},100%,75%,${a})`;g.beginPath();g.arc(x,y,r,0,6.283);g.fill()}
+  el.style.background=`url(${c.toDataURL()}) center/cover #050a16`}
+polvoBoton($('menu'));polvoBoton($('kofi'));$('kofi').addEventListener('click',()=>suena('abrir'));document.querySelectorAll('#secciones .galaxy,#nota,#ayudaOk,#ajustes .galaxy').forEach(polvoBoton);
+fetch('catalogo.json').then(r=>r.json()).then(c=>{COLECCIONES=c.colecciones||[];LAMINAS=c.laminas||[];
+  // Julio 15-12 22:49: al entrar siempre se ven las colecciones (antes se recordaba la última colección abierta)
+  pinta();ponSeguir()}).catch(()=>{lista.innerHTML='<p>'+T('sinCatalogo')+'</p>'});
+
+// Sonidos suaves sintetizados (sin archivos), los mismos del menú
+let AC=null,SAL=null;
+function audio(){
+  if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();
+    SAL=AC.createGain();SAL.gain.value=.55;SAL.connect(AC.destination);
+    const d=AC.createDelay(1),fb=AC.createGain(),lp=AC.createBiquadFilter(),wet=AC.createGain();
+    d.delayTime.value=.17;fb.gain.value=.32;lp.type='lowpass';lp.frequency.value=3200;wet.gain.value=.4;
+    SAL.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(wet);wet.connect(AC.destination)}
+  if(AC.state==='suspended')AC.resume();return AC}
+function tono(f,t,dur,vol){const o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+t;
+  o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.012);
+  g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(SAL);o.start(t0);o.stop(t0+dur+.05)}
+function chispas(t,n,vol){const P=[1568,1760,2093,2349,2637,3136];for(let i=0;i<n;i++)tono(P[(Math.random()*P.length)|0],t+i*.045+Math.random()*.02,.25,vol*(1-i/n/2))}
+const SONIDOS={
+  abrir:()=>{[523,659,784,1047].forEach((f,i)=>tono(f,i*.09,.7,.13));chispas(.4,5,.05)},
+  volver:()=>{tono(784,0,.5,.16);tono(523,.1,.6,.14)}
+};
+function suena(k){try{if(JSON.parse(localStorage.getItem('colorear-ajustes')||'{}').sonido===false)return;if(audio())SONIDOS[k]()}catch(e){}}
+const ir=url=>setTimeout(()=>location.href=url,450);
+
+lista.addEventListener('click',e=>{
+  const c=e.target.closest('[data-c]'),n=e.target.closest('[data-id]');
+  if(c){suena('abrir');abreColeccion(c.dataset.c);return}
+  if(n){try{localStorage.setItem('colorear-actual-id',n.dataset.id)}catch(e){}   // la lámina abre este dibujo con este nivel
+    suena('abrir');ir(LAMINA)}});
+$('menu').addEventListener('click',()=>{suena('volver');if(vista.tipo!=='colec')atras()});
+let notaT=0;function nota(t){const n=$('nota');n.textContent=t;n.classList.add('show');clearTimeout(notaT);notaT=setTimeout(()=>n.classList.remove('show'),2200)}
+$('sec-estudio').addEventListener('click',()=>{suena('volver');if(ESTUDIO)ir(ESTUDIO);else nota(T('estudioProx'))});
+// Mi comunidad (Julio 16-12): abre comunidad.html
+$('sec-comunidad').addEventListener('click',()=>{suena('volver');ir('comunidad.html')});  // 18:54 Julio: pantalla propia, como Mi estudio, con explicación
+$('sec-galeria').addEventListener('click',()=>{suena('volver');if(GALERIA)ir(GALERIA);else nota(T('galeriaProx'))});
+// Seguir pintando: la última lámina abierta, si está empezada y sin terminar (si no, el botón no sale)
+function ultima(){try{const id=localStorage.getItem('colorear-actual-id'),l=LAMINAS.find(x=>x.id===id);return l&&empezada(l)&&!terminada(l)?l:null}catch(e){return null}}
+function ponSeguir(){$('sec-seguir').hidden=!ultima();colocaKofi()}
+// Ko-fi arriba a la derecha; si choca con los botones del menú, abajo a la derecha
+function colocaKofi(){const c=$('cab'),k=$('kofi'),n=$('secciones'),m=$('menu');c.classList.remove('apretado');k.classList.remove('abajo');
+  const choca=()=>{const r=n.getBoundingClientRect();return r.left<m.getBoundingClientRect().right+8||(!k.classList.contains('abajo')&&(r.right>k.getBoundingClientRect().left-8||k.getBoundingClientRect().right>c.clientWidth-parseFloat(getComputedStyle(c).paddingRight)+1))||r.right>c.clientWidth-parseFloat(getComputedStyle(c).paddingRight)+1};
+  if(choca())c.classList.add('apretado');if(choca())k.classList.add('abajo')}
+addEventListener('resize',colocaKofi);
+$('sec-seguir').addEventListener('click',()=>{if(!ultima())return;suena('abrir');ir(LAMINA)});
+$('sec-ayuda').addEventListener('click',()=>{suena('abrir');$('ayuda').classList.add('show');$('ayudaOk').focus()});
+// Ajustes: se guardan en localStorage 'colorear-ajustes' y los lee lamina.html
+const AJ=(()=>{const d={sonido:true,colores:true,numeros:'normal'};try{return Object.assign(d,JSON.parse(localStorage.getItem('colorear-ajustes')||'{}'))}catch(e){return d}})();
+function marcaAjustes(){document.querySelectorAll('#idiomas .op').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===I18N.idioma));document.querySelectorAll('#ajustes .ops[data-k]').forEach(o=>o.querySelectorAll('.op').forEach(b=>b.setAttribute('aria-pressed',String(AJ[o.dataset.k])===b.dataset.v)))}
+document.querySelectorAll('#ajustes .ops[data-k] .op').forEach(b=>b.addEventListener('click',()=>{const k=b.parentNode.dataset.k,v=b.dataset.v;
+  AJ[k]=v==='true'?true:v==='false'?false:v;try{localStorage.setItem('colorear-ajustes',JSON.stringify(AJ))}catch(e){}marcaAjustes();suena('volver')}));
+// Idioma (también con la bandera de la presentación): cambia todos los textos al momento
+document.querySelectorAll('#idiomas .op').forEach(b=>b.addEventListener('click',()=>{I18N.cambia(b.dataset.l);marcaAjustes();suena('volver')}));
+I18N.alCambiar(()=>{if(LAMINAS.length||COLECCIONES.length)pinta();colocaKofi()});
+$('sec-ajustes').addEventListener('click',()=>{suena('abrir');marcaAjustes();$('ajustes').classList.add('show');$('ajustesOk').focus()});
+$('ajustesOk').addEventListener('click',()=>{suena('volver');$('ajustes').classList.remove('show')});
+$('ajustes').addEventListener('click',e=>{if(e.target.id==='ajustes')$('ajustes').classList.remove('show')});
+$('ayudaOk').addEventListener('click',()=>{suena('volver');$('ayuda').classList.remove('show')});
+$('ayuda').addEventListener('click',e=>{if(e.target.id==='ayuda')$('ayuda').classList.remove('show')});
+
+// Polvo de estrellas del fondo, dibujado una sola vez (igual que el menú)
+const cv=$('polvo'),cx=cv.getContext('2d');
+function polvo(){
+  const W=innerWidth,H=innerHeight;cv.width=W;cv.height=H;
+  let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  const tonos=['150,180,255','200,160,255','255,190,230','160,230,255'];
+  for(let i=0;i<14;i++){const x=r()*W,y=r()*H,R=120+r()*260,g=cx.createRadialGradient(x,y,0,x,y,R);
+    g.addColorStop(0,`rgba(${tonos[i%4]},.07)`);g.addColorStop(1,`rgba(${tonos[i%4]},0)`);cx.fillStyle=g;cx.fillRect(x-R,y-R,2*R,2*R)}
+  const n=Math.round(W*H/900);
+  for(let i=0;i<n;i++){const a=.15+r()*.55,z=r()<.92?1:1.8;cx.fillStyle=`rgba(${r()<.7?'255,255,255':tonos[i%4]},${a})`;
+    cx.fillRect(r()*W,r()*H,z,z)}
+}
+const ESTRELLAS=true;    // estrellas del fondo: true = sí, false = no
+if(ESTRELLAS){polvo();let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(polvo,200)});
+}}
+</script>
+</body>
+</html>
